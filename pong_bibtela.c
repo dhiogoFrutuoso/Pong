@@ -4,11 +4,17 @@
 #include <windows.h>
 #include <conio.h>
 
+
+
+// Feito por Francisco Rafael Araújo Lopes
 #define MAX_LINHAS 20
 #define MAX_COLS 60
 
 char tela[MAX_LINHAS][MAX_COLS + 1];
 
+
+
+// Feitas com o auxílio da IA
 void init_screen(void) {
     HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
     CONSOLE_CURSOR_INFO cursorInfo;
@@ -27,6 +33,9 @@ void end_screen(void) {
     system("cls");
 }
 
+
+
+// Feito por Francisco Rafael Araújo Lopes
 // Limpa o buffer lógico da matriz com espaços em branco a cada quadro
 void clear_buffer(void) {
     for (int i = 0; i < MAX_LINHAS; i++) {
@@ -54,6 +63,9 @@ void draw_window(void) {
     }
 }
 
+
+
+// Feito por José Dhiogo Frutuoso da Silva
 // Escreve strings (placar) no buffer
 void draw_string(int x, int y, const char *str) {
     int j = y;
@@ -62,6 +74,9 @@ void draw_string(int x, int y, const char *str) {
     }
 }
 
+
+
+// Feitas com o auxílio da IA
 // Renderiza o buffer inteiro sem piscar (zero rastros)
 void render_screen(void) {
     HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
@@ -73,10 +88,15 @@ void render_screen(void) {
     }
 }
 
+
+
 int main(void) {
     srand((unsigned int)time(NULL));
     init_screen();
 
+
+
+    // Feito por Francisco Rafael Araújo Lopes
     int score1 = 0, score2 = 0;
 
     // Posição e Vetores de Velocidade da Bola (Mais rápida)
@@ -99,12 +119,18 @@ int main(void) {
         clear_buffer();
         draw_window();
 
+
+
+        // Feito por José Dhiogo Frutuoso da Silva
         // 2. Placar centralizado no topo
         char placar_str[60];
         sprintf(placar_str, " PONG | P1: %d  vs  P2: %d [ESC: Sair] ", score1, score2);
         int start_y = (MAX_COLS - (int)strlen(placar_str)) / 2;
         draw_string(0, start_y, placar_str);
 
+
+
+        // Feito por Francisco Rafael Araújo Lopes
         // 3. Desenho das Raquetes (Mais rápidas e responsivas)
         for (int i = 0; i < h_paddle; i++) {
             if (rx1 + i > 0 && rx1 + i < MAX_LINHAS - 1)
@@ -113,6 +139,9 @@ int main(void) {
                 tela[rx2 + i][col2] = '#';
         }
 
+
+
+        // Feito por José Dhiogo Frutuoso da Silva
         // 4. Desenho da Bolinha Maior (Bloco 2x2 para maior destaque)
         for (int i = 0; i < 2; i++) {
             for (int j = 0; j < 2; j++) {
@@ -124,9 +153,15 @@ int main(void) {
             }
         }
 
+
+
+        // Feitas com o auxílio da IA
         // 5. Atualização visual instantânea
         render_screen();
 
+
+
+        // Feito por José Dhiogo Frutuoso da Silva
         // 6. Leitura de teclado ultra-fluida (Barras mais rápidas com passos de 2 unidades)
         while (_kbhit()) {
             int ch = _getch();
@@ -150,6 +185,9 @@ int main(void) {
             }
         }
 
+
+
+        // Feitas com o auxílio da IA
         // 7. Atualização da Posição da Bola (Movimento fluido e acelerado a cada quadro)
         bx += bvx;
         by += bvy;
@@ -175,6 +213,9 @@ int main(void) {
             by = col2 - 2;
         }
 
+
+
+        // Feito por José Dhiogo Frutuoso da Silva
         // Sistema de Pontuação e Reinício Dinâmico
         if (by < 2) {
             score2++;
@@ -190,6 +231,9 @@ int main(void) {
             bvy = -1;
         }
 
+
+
+        // Feito por Francisco Rafael Araújo Lopes
         // Taxa de atualização otimizada para máxima fluidez visual (Aprox. 60 FPS)
         Sleep(15);
     }
