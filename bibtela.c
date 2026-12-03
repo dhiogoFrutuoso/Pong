@@ -8,7 +8,6 @@
 #include <conio.h>
 #endif
 
-/* Matrizes internas da biblioteca: caracteres e cores */
 static char tela[MAX_LINHAS][MAX_COLS];
 static int cores[MAX_LINHAS][MAX_COLS];
 
@@ -23,6 +22,7 @@ static WORD obter_cor_windows(int cor) {
         case COR_BOLA:   return FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_INTENSITY;
         case COR_PLACAR: return BACKGROUND_GREEN | BACKGROUND_BLUE | BACKGROUND_INTENSITY;
         case COR_MENU:   return FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_INTENSITY;
+        case COR_TURBO:  return FOREGROUND_RED | FOREGROUND_INTENSITY;
         default:         return FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE;
     }
 }
@@ -30,7 +30,6 @@ static WORD obter_cor_windows(int cor) {
 static int suporta_cores = 0;
 #endif
 
-/* Inicializa o modo TUI */
 void iniciar_tela(void) {
 #ifdef _WIN32
     HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
@@ -56,13 +55,13 @@ void iniciar_tela(void) {
         init_pair(COR_BOLA,   COLOR_YELLOW,  -1);
         init_pair(COR_PLACAR, COLOR_BLACK,   COLOR_CYAN);
         init_pair(COR_MENU,   COLOR_YELLOW,  -1);
+        init_pair(COR_TURBO,  COLOR_RED,     -1);
         suporta_cores = 1;
     }
 #endif
     limpar_matriz();
 }
 
-/* Encerra o modo TUI e restaura o terminal */
 void encerrar_tela(void) {
 #ifdef _WIN32
     HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
@@ -77,7 +76,6 @@ void encerrar_tela(void) {
 #endif
 }
 
-/* Preenche toda a matriz lógica com espaços */
 void limpar_matriz(void) {
     int i, j;
     for (i = 0; i < MAX_LINHAS; i++) {
@@ -88,7 +86,6 @@ void limpar_matriz(void) {
     }
 }
 
-/* Desenha um único caractere na matriz validando os limites */
 void desenhar_char(int linha, int col, char c, int cor) {
     if (linha >= 0 && linha < MAX_LINHAS && col >= 0 && col < MAX_COLS) {
         tela[linha][col] = c;
@@ -96,7 +93,6 @@ void desenhar_char(int linha, int col, char c, int cor) {
     }
 }
 
-/* Escreve uma string na matriz a partir de (linha, col) */
 void desenhar_texto(int linha, int col, const char *texto, int cor) {
     int j = col;
     if (linha < 0 || linha >= MAX_LINHAS) {
@@ -112,7 +108,6 @@ void desenhar_texto(int linha, int col, const char *texto, int cor) {
     }
 }
 
-/* Escreve uma string centralizada horizontalmente na linha informada */
 void desenhar_texto_centralizado(int linha, const char *texto, int cor) {
     int tam = (int)strlen(texto);
     int col_inicio = (MAX_COLS - tam) / 2;
@@ -122,13 +117,12 @@ void desenhar_texto_centralizado(int linha, const char *texto, int cor) {
     desenhar_texto(linha, col_inicio, texto, cor);
 }
 
-/* Desenha as bordas da arena e, opcionalmente, a rede central */
 void desenhar_borda(int mostrar_rede) {
     int i, j;
 
     for (j = 0; j < MAX_COLS; j++) {
-        desenhar_char(0, j, '=', COR_BORDA);
-        desenhar_char(MAX_LINHAS - 1, j, '=', COR_BORDA);
+        desenhar_char(0, j, '-', COR_BORDA);
+        desenhar_char(MAX_LINHAS - 1, j, '-', COR_BORDA);
     }
 
     for (i = 1; i < MAX_LINHAS - 1; i++) {
@@ -146,7 +140,6 @@ void desenhar_borda(int mostrar_rede) {
     desenhar_char(MAX_LINHAS - 1, MAX_COLS - 1, '+', COR_BORDA);
 }
 
-/* Renderiza a matriz lógica na tela */
 void atualizar_tela(void) {
     int i, j;
 
@@ -175,7 +168,8 @@ void atualizar_tela(void) {
         for (j = 0; j < MAX_COLS; j++) {
             if (suporta_cores) {
                 attron(COLOR_PAIR(cores[i][j]));
-                if (cores[i][j] == COR_BOLA || cores[i][j] == COR_P1 || cores[i][j] == COR_P2) {
+                if (cores[i][j] == COR_BOLA || cores[i][j] == COR_P1 ||
+                    cores[i][j] == COR_P2 || cores[i][j] == COR_TURBO) {
                     attron(A_BOLD);
                 }
             }
@@ -183,7 +177,8 @@ void atualizar_tela(void) {
             mvaddch(i, j, tela[i][j]);
 
             if (suporta_cores) {
-                if (cores[i][j] == COR_BOLA || cores[i][j] == COR_P1 || cores[i][j] == COR_P2) {
+                if (cores[i][j] == COR_BOLA || cores[i][j] == COR_P1 ||
+                    cores[i][j] == COR_P2 || cores[i][j] == COR_TURBO) {
                     attroff(A_BOLD);
                 }
                 attroff(COLOR_PAIR(cores[i][j]));
@@ -194,7 +189,6 @@ void atualizar_tela(void) {
 #endif
 }
 
-/* Ativa (1) ou desativa (0) a leitura não bloqueante de teclas */
 void configurar_leitura_nao_bloqueante(int ativo) {
 #ifdef _WIN32
     modo_nao_bloqueante = ativo ? 1 : 0;
@@ -203,7 +197,6 @@ void configurar_leitura_nao_bloqueante(int ativo) {
 #endif
 }
 
-/* Lê uma tecla e retorna o código padronizado */
 int ler_tecla(void) {
 #ifdef _WIN32
     int ch;
@@ -227,7 +220,6 @@ int ler_tecla(void) {
 #endif
 }
 
-/* Pausa a execução em milissegundos */
 void pausar_ms(int ms) {
 #ifdef _WIN32
     Sleep(ms);
@@ -236,7 +228,6 @@ void pausar_ms(int ms) {
 #endif
 }
 
-/* Desenha uma raquete vertical na matriz */
 void desenhar_raquete(int linha_topo, int col, int altura, char simbolo, int cor) {
     int i;
     for (i = 0; i < altura; i++) {
@@ -247,7 +238,6 @@ void desenhar_raquete(int linha_topo, int col, int altura, char simbolo, int cor
     }
 }
 
-/* Move a raquete respeitando os limites superior e inferior da arena */
 void mover_raquete(int *linha_topo, int delta, int altura) {
     int nova_pos = *linha_topo + delta;
     int limite_min = 1;
@@ -262,24 +252,37 @@ void mover_raquete(int *linha_topo, int delta, int altura) {
     *linha_topo = nova_pos;
 }
 
-/* Desenha a bola na matriz */
 void desenhar_bola(int linha, int col, char simbolo, int cor) {
     if (linha > 0 && linha < MAX_LINHAS - 1 && col > 0 && col < MAX_COLS - 1) {
         desenhar_char(linha, col, simbolo, cor);
     }
 }
 
-/* Exibe o placar centralizado no topo da matriz */
+/* Fator inovador: desenha o power-up no meio da quadra */
+void desenhar_powerup(int linha, int col, char simbolo, int cor) {
+    if (linha > 0 && linha < MAX_LINHAS - 1 && col > 1 && col < MAX_COLS - 2) {
+        desenhar_char(linha, col - 1, '[', COR_BORDA);
+        desenhar_char(linha, col, simbolo, cor);
+        desenhar_char(linha, col + 1, ']', COR_BORDA);
+    }
+}
+
+/* Fator inovador: mostra o status do power-up na borda inferior */
+void desenhar_hud_inovacao(const char *status_efeito) {
+    char hud[64];
+    sprintf(hud, " Power-Ups: %s ", status_efeito);
+    desenhar_texto_centralizado(MAX_LINHAS - 1, hud, COR_MENU);
+}
+
 void desenhar_placar(int score1, int score2, int modo_cpu, int meta_pontos) {
     char placar[64];
     const char *nome_p2 = modo_cpu ? "CPU" : "P2";
 
-    sprintf(placar, " P1: %d  x  %s: %d  (Meta: %d) | [P] Pausa [R] Novo [Q] Sair ",
-            score1, nome_p2, score2, meta_pontos);
+    sprintf(placar, " P1 %d x %d %s (ate %d) | P:Pausa R:Novo Q:Sair ",
+            score1, score2, nome_p2, meta_pontos);
     desenhar_texto_centralizado(0, placar, COR_PLACAR);
 }
 
-/* Menu inicial interativo: retorna 1 (vs CPU), 2 (2 Jogadores) ou 0 (Sair) */
 int exibir_menu_inicial(void) {
     int tecla;
 
@@ -289,17 +292,18 @@ int exibir_menu_inicial(void) {
         limpar_matriz();
         desenhar_borda(0);
 
-        desenhar_texto_centralizado(3,  "=========================================", COR_BORDA);
-        desenhar_texto_centralizado(4,  "         P O N G   E M   C               ", COR_MENU);
-        desenhar_texto_centralizado(5,  "       Biblioteca bibtela TUI            ", COR_PADRAO);
-        desenhar_texto_centralizado(6,  "=========================================", COR_BORDA);
+        desenhar_texto_centralizado(3,  "PONG EM C", COR_MENU);
+        desenhar_texto_centralizado(4,  "bibtela", COR_PADRAO);
 
-        desenhar_texto_centralizado(9,  "[1] 1 Jogador (Voce vs CPU)", COR_P1);
-        desenhar_texto_centralizado(11, "[2] 2 Jogadores (Local)", COR_P2);
-        desenhar_texto_centralizado(13, "[Q] Sair do Jogo", COR_BOLA);
+        desenhar_texto_centralizado(7,  "1 - Jogar vs CPU", COR_P1);
+        desenhar_texto_centralizado(8,  "2 - 2 Jogadores", COR_P2);
+        desenhar_texto_centralizado(9,  "Q - Sair", COR_PADRAO);
 
-        desenhar_texto_centralizado(16, "Controles: P1 [W / S]   |   P2 [Setas Cima / Baixo]", COR_PADRAO);
-        desenhar_texto_centralizado(18, "Durante a partida: [P] Pausar  [R] Reiniciar  [Q] Sair", COR_PADRAO);
+        desenhar_texto_centralizado(12, "Inovacao: Power-Ups na quadra", COR_TURBO);
+        desenhar_texto_centralizado(13, "[+] Aumenta raquete  [!] Bola turbo  [-] Encolhe rival", COR_PADRAO);
+
+        desenhar_texto_centralizado(16, "P1: W / S   |   P2: Setas Cima / Baixo", COR_PADRAO);
+        desenhar_texto_centralizado(17, "P: Pausar   |   R: Reiniciar   |   Q: Sair", COR_PADRAO);
 
         atualizar_tela();
 
@@ -314,7 +318,6 @@ int exibir_menu_inicial(void) {
     }
 }
 
-/* Tela de fim de jogo: retorna 1 (Nova Partida), 2 (Menu) ou 0 (Sair) */
 int exibir_tela_fim(int vencedor, int score1, int score2, int modo_cpu) {
     int tecla;
     char msg_vencedor[64];
@@ -323,27 +326,27 @@ int exibir_tela_fim(int vencedor, int score1, int score2, int modo_cpu) {
     configurar_leitura_nao_bloqueante(0);
 
     if (vencedor == 1) {
-        sprintf(msg_vencedor, "VITORIA DO JOGADOR 1!");
+        sprintf(msg_vencedor, "Jogador 1 venceu!");
     } else if (modo_cpu) {
-        sprintf(msg_vencedor, "VITORIA DA CPU!");
+        sprintf(msg_vencedor, "CPU venceu!");
     } else {
-        sprintf(msg_vencedor, "VITORIA DO JOGADOR 2!");
+        sprintf(msg_vencedor, "Jogador 2 venceu!");
     }
 
-    sprintf(msg_placar, "Placar Final:  P1 %d  x  %d %s",
+    sprintf(msg_placar, "Placar: P1 %d x %d %s",
             score1, score2, modo_cpu ? "CPU" : "P2");
 
     while (1) {
         limpar_matriz();
         desenhar_borda(0);
 
-        desenhar_texto_centralizado(5,  "============= FIM DE PARTIDA =============", COR_BORDA);
-        desenhar_texto_centralizado(8,  msg_vencedor, (vencedor == 1) ? COR_P1 : COR_P2);
-        desenhar_texto_centralizado(10, msg_placar, COR_BOLA);
+        desenhar_texto_centralizado(6,  "FIM DE JOGO", COR_BORDA);
+        desenhar_texto_centralizado(9,  msg_vencedor, (vencedor == 1) ? COR_P1 : COR_P2);
+        desenhar_texto_centralizado(11, msg_placar, COR_BOLA);
 
-        desenhar_texto_centralizado(14, "[R] Nova Partida", COR_P1);
-        desenhar_texto_centralizado(16, "[M] Voltar ao Menu Principal", COR_MENU);
-        desenhar_texto_centralizado(18, "[Q] Sair", COR_PADRAO);
+        desenhar_texto_centralizado(14, "R - Nova partida", COR_P1);
+        desenhar_texto_centralizado(15, "M - Menu", COR_MENU);
+        desenhar_texto_centralizado(16, "Q - Sair", COR_PADRAO);
 
         atualizar_tela();
 
