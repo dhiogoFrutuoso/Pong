@@ -1,50 +1,111 @@
+// ifndef e define evitam que esse arquivo seja incluido duas vezes no mesmo projeto
+// se o pong.c e a bibtela.c incluirem o mesmo .h, o compilador nao reclama de definicao repetida
 #ifndef BIBTELA_H
 #define BIBTELA_H
 
+// o compilador no windows cria automaticamente a macro _WIN32
+// entao se NAO estiver no windows (tipo no linux), a gente inclui a ncurses
+// se estiver no windows, pula isso e usa windows.h e conio.h la dentro da bibtela.c
 #ifndef _WIN32
 #include <ncurses.h>
 #endif
 
-#define MAX_LINHAS 22
-#define MAX_COLS   64
+// tamanho fixo da matriz que representa a tela inteira do jogo
+// 22 linhas de altura por 64 colunas de largura cabe bem em qualquer janela de terminal
+#define TOTAL_LINHAS_TELA   22
+#define TOTAL_COLUNAS_TELA  64
 
-#define COR_PADRAO  1
-#define COR_BORDA   2
-#define COR_P1      3
-#define COR_P2      4
-#define COR_BOLA    5
-#define COR_PLACAR  6
-#define COR_MENU    7
-#define COR_TURBO   8
+// numeros que representam cada cor no nosso codigo
+// em vez de decorar numero solto, damos nomes claros pra cada coisa do jogo
+// depois a bibtela.c converte cada id desse pra cor real do windows ou da ncurses
+#define COR_TEXTO_PADRAO    1
+#define COR_BORDA_ARENA     2
+#define COR_JOGADOR_1       3
+#define COR_JOGADOR_2       4
+#define COR_BOLA_NORMAL     5
+#define COR_BARRA_PLACAR    6
+#define COR_DESTAQUE_MENU   7
+#define COR_MODO_TURBO      8
 
-#define TECLA_NENHUMA -1
-#define TECLA_ESC     27
-#define TECLA_CIMA    1001
-#define TECLA_BAIXO   1002
+// codigos proprios pras teclas especiais
+// como no windows a seta cima volta 72 e na ncurses volta KEY_UP, padronizamos aqui
+// assim o pong.c so pergunta por TECLA_SETA_CIMA e nao precisa saber qual sistema esta rodando
+#define TECLA_NENHUMA      -1
+#define TECLA_ESC          27
+#define TECLA_SETA_CIMA  1001
+#define TECLA_SETA_BAIXO 1002
 
-/* Funcoes base da bibtela */
+// opcoes que o menu inicial devolve pro main saber o que o usuario escolheu
+#define OPCAO_MENU_SAIR           0
+#define OPCAO_MENU_UM_JOGADOR     1
+#define OPCAO_MENU_DOIS_JOGADORES 2
+
+// acoes que uma partida pode devolver quando termina ou quando o jogador aperta R, M ou Q
+#define ACAO_ENCERRAR_JOGO        0
+#define ACAO_REINICIAR_PARTIDA    1
+#define ACAO_VOLTAR_AO_MENU       2
+
+// prepara o terminal antes de comecar (esconde o cursor, ativa cores e limpa a matriz)
 void iniciar_tela(void);
+
+// devolve o terminal ao estado normal antes de fechar o programa (mostra cursor e reseta cor)
 void encerrar_tela(void);
-void limpar_matriz(void);
-void desenhar_borda(int mostrar_rede);
-void desenhar_char(int linha, int col, char c, int cor);
-void desenhar_texto(int linha, int col, const char *texto, int cor);
-void desenhar_texto_centralizado(int linha, const char *texto, int cor);
-void atualizar_tela(void);
 
-/* Funcoes de interatividade e movimentacao */
-void configurar_leitura_nao_bloqueante(int ativo);
-int ler_tecla(void);
-void pausar_ms(int ms);
-void desenhar_raquete(int linha_topo, int col, int altura, char simbolo, int cor);
-void mover_raquete(int *linha_topo, int delta, int altura);
-void desenhar_bola(int linha, int col, char simbolo, int cor);
-void desenhar_placar(int score1, int score2, int modo_cpu, int meta_pontos);
+// preenche toda a matriz com espacos em branco pra apagar o desenho do quadro anterior
+void limpar_matriz_tela(void);
+
+// desenha a moldura externa da quadra; se passar 1 desenha a rede no meio, se passar 0 nao desenha
+void desenhar_borda_arena(int exibir_rede_central);
+
+// coloca um unico caractere e a cor dele numa posicao (linha, coluna) da matriz
+void desenhar_caractere_na_matriz(int linha, int coluna, char caractere, int codigo_cor);
+
+// escreve uma frase inteira na matriz comecando da linha e coluna informadas
+void desenhar_texto_na_matriz(int linha, int coluna, const char *texto, int codigo_cor);
+
+// faz a conta do tamanho do texto e escreve ele centralizado na linha informada
+void desenhar_texto_centralizado(int linha, const char *texto, int codigo_cor);
+
+// imprime a matriz inteira de uma vez na tela fisica do terminal
+void renderizar_matriz_na_tela(void);
+
+// escolhe se o teclado trava esperando apertar algo (0, usado nos menus)
+// ou se continua rodando mesmo sem tecla (1, usado durante a partida)
+void configurar_leitura_nao_bloqueante(int ativar_modo_nao_bloqueante);
+
+// le a tecla apertada e devolve no formato padronizado (ou TECLA_NENHUMA se nao apertou nada)
+int ler_tecla_pressionada(void);
+
+// segura a execucao por alguns milissegundos pra controlar a velocidade do jogo
+void pausar_execucao_ms(int milissegundos);
+
+// desenha uma raquete de cima pra baixo comecando em linha_topo ate linha_topo + altura_raquete - 1
+void desenhar_raquete_vertical(int linha_topo, int coluna_fixa, int altura_raquete,
+                               char simbolo_raquete, int codigo_cor);
+
+// soma deslocamento_vertical na posicao da raquete usando ponteiro pra alterar a variavel original
+// tambem trava a posicao pra raquete nao subir alem do teto nem descer alem do chao
+void mover_raquete_com_limites(int *ponteiro_linha_topo, int deslocamento_vertical,
+                               int altura_raquete);
+
+// desenha a bolinha ou o rastro dela garantindo que fique dentro da area jogavel
+void desenhar_elemento_bola(int linha, int coluna, char simbolo_bola, int codigo_cor);
+
+// monta o texto do placar e coloca centralizado na linha 0 (borda superior)
+void desenhar_placar_no_topo(int pontos_jogador_1, int pontos_jogador_2,
+                             int modo_contra_cpu, int pontos_para_vitoria);
+
+// mostra a tela inicial e fica num loop ate o usuario escolher 1, 2 ou Q
 int exibir_menu_inicial(void);
-int exibir_tela_fim(int vencedor, int score1, int score2, int modo_cpu);
 
-/* Fator inovador: power-ups e barra de status */
-void desenhar_powerup(int linha, int col, char simbolo, int cor);
-void desenhar_hud_inovacao(const char *status_efeito);
+// mostra quem venceu, o placar final e espera o usuario escolher R, M ou Q
+int exibir_tela_fim_de_partida(int numero_vencedor, int pontos_jogador_1,
+                               int pontos_jogador_2, int modo_contra_cpu);
+
+// desenha o power-up na quadra no formato [+], [!] ou [-]
+void desenhar_item_powerup(int linha, int coluna, char simbolo_powerup, int codigo_cor);
+
+// mostra na ultima linha da tela a legenda ou qual power-up esta ativo no momento
+void desenhar_barra_status_powerup(const char *texto_status);
 
 #endif
