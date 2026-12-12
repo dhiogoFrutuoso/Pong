@@ -102,7 +102,7 @@ int exibir_menu_inicial(void);
 int exibir_tela_fim_de_partida(int numero_vencedor, int pontos_jogador_1,
                                int pontos_jogador_2, int modo_contra_cpu);
 
-// desenha o power-up na quadra no formato [+], [!] ou [-]
+// desenha o power-up na quadra em formato de bloco 3x5 pra ficar grande e facil de pegar
 void desenhar_item_powerup(int linha, int coluna, char simbolo_powerup, int codigo_cor);
 
 // mostra na ultima linha da tela a legenda ou qual power-up esta ativo no momento

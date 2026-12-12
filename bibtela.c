@@ -422,16 +422,36 @@ void desenhar_elemento_bola(int linha, int coluna, char simbolo_bola, int codigo
     }
 }
 
-// desenha o item de power-up na quadra com colchetes em volta: [+], [!] ou [-]
+// desenha o item de power-up como um bloco 3x5 pra ficar grande e facil de pegar:
+// +---+
+// |+++|
+// +---+
 void desenhar_item_powerup(int linha, int coluna, char simbolo_powerup, int codigo_cor) {
-    // checa coluna > 1 e < TOTAL - 2 porque o colchete ocupa uma coluna pra esquerda e outra pra direita
-    int posicao_segura = (linha > 0 && linha < TOTAL_LINHAS_TELA - 1 &&
-                          coluna > 1 && coluna < TOTAL_COLUNAS_TELA - 2);
+    // checa margem de 1 linha pra cima/baixo e 2 colunas pra esquerda/direita
+    int posicao_segura = (linha > 1 && linha < TOTAL_LINHAS_TELA - 2 &&
+                          coluna > 2 && coluna < TOTAL_COLUNAS_TELA - 3);
 
     if (posicao_segura) {
-        desenhar_caractere_na_matriz(linha, coluna - 1, '[', COR_BORDA_ARENA);
-        desenhar_caractere_na_matriz(linha, coluna, simbolo_powerup, codigo_cor);
-        desenhar_caractere_na_matriz(linha, coluna + 1, ']', COR_BORDA_ARENA);
+        // borda de cima do bloco
+        desenhar_caractere_na_matriz(linha - 1, coluna - 2, '+', COR_BORDA_ARENA);
+        desenhar_caractere_na_matriz(linha - 1, coluna - 1, '-', COR_BORDA_ARENA);
+        desenhar_caractere_na_matriz(linha - 1, coluna,     '-', COR_BORDA_ARENA);
+        desenhar_caractere_na_matriz(linha - 1, coluna + 1, '-', COR_BORDA_ARENA);
+        desenhar_caractere_na_matriz(linha - 1, coluna + 2, '+', COR_BORDA_ARENA);
+
+        // meio do bloco com o simbolo repetido 3 vezes na cor do power-up
+        desenhar_caractere_na_matriz(linha, coluna - 2, '|', COR_BORDA_ARENA);
+        desenhar_caractere_na_matriz(linha, coluna - 1, simbolo_powerup, codigo_cor);
+        desenhar_caractere_na_matriz(linha, coluna,     simbolo_powerup, codigo_cor);
+        desenhar_caractere_na_matriz(linha, coluna + 1, simbolo_powerup, codigo_cor);
+        desenhar_caractere_na_matriz(linha, coluna + 2, '|', COR_BORDA_ARENA);
+
+        // borda de baixo do bloco
+        desenhar_caractere_na_matriz(linha + 1, coluna - 2, '+', COR_BORDA_ARENA);
+        desenhar_caractere_na_matriz(linha + 1, coluna - 1, '-', COR_BORDA_ARENA);
+        desenhar_caractere_na_matriz(linha + 1, coluna,     '-', COR_BORDA_ARENA);
+        desenhar_caractere_na_matriz(linha + 1, coluna + 1, '-', COR_BORDA_ARENA);
+        desenhar_caractere_na_matriz(linha + 1, coluna + 2, '+', COR_BORDA_ARENA);
     }
 }
 
