@@ -11,9 +11,18 @@
 #endif
 
 // tamanho fixo da matriz que representa a tela inteira do jogo
-// 22 linhas de altura por 64 colunas de largura cabe bem em qualquer janela de terminal
-#define TOTAL_LINHAS_TELA   22
-#define TOTAL_COLUNAS_TELA  64
+// 22 linhas por 80 colunas cabem sem quebrar linha no terminal
+// deixamos 14 colunas na esquerda e 14 na direita pros paineis das cartas de habilidade
+#define TOTAL_LINHAS_TELA               22
+#define TOTAL_COLUNAS_TELA              80
+#define LARGURA_PAINEL_CARTAS           14
+#define ESPACO_ENTRE_PAINEL_E_QUADRA    1
+#define COLUNA_PAINEL_ESQUERDO          0
+#define COLUNA_INICIO_QUADRA            (LARGURA_PAINEL_CARTAS + ESPACO_ENTRE_PAINEL_E_QUADRA)
+#define COLUNA_FIM_QUADRA               (TOTAL_COLUNAS_TELA - 1 - LARGURA_PAINEL_CARTAS - ESPACO_ENTRE_PAINEL_E_QUADRA)
+#define LARGURA_QUADRA                  (COLUNA_FIM_QUADRA - COLUNA_INICIO_QUADRA + 1)
+#define COLUNA_CENTRAL_QUADRA           (COLUNA_INICIO_QUADRA + (LARGURA_QUADRA / 2))
+#define COLUNA_PAINEL_DIREITO           (COLUNA_FIM_QUADRA + 1 + ESPACO_ENTRE_PAINEL_E_QUADRA)
 
 // numeros que representam cada cor no nosso codigo
 // em vez de decorar numero solto, damos nomes claros pra cada coisa do jogo
@@ -52,6 +61,11 @@
 #define DIFICULDADE_IA_MEDIO      2
 #define DIFICULDADE_IA_DIFICIL    3
 
+// estados visuais possiveis de uma carta de habilidade nos paineis laterais
+#define ESTADO_CARTA_RECARREGANDO 0
+#define ESTADO_CARTA_PRONTA       1
+#define ESTADO_CARTA_ATIVA        2
+
 // prepara o terminal antes de comecar (esconde o cursor, ativa cores e limpa a matriz)
 void iniciar_tela(void);
 
@@ -72,6 +86,9 @@ void desenhar_texto_na_matriz(int linha, int coluna, const char *texto, int codi
 
 // faz a conta do tamanho do texto e escreve ele centralizado na linha informada
 void desenhar_texto_centralizado(int linha, const char *texto, int codigo_cor);
+
+// centraliza o texto considerando apenas a largura da quadra no meio da tela
+void desenhar_texto_centralizado_na_quadra(int linha, const char *texto, int codigo_cor);
 
 // imprime a matriz inteira de uma vez na tela fisica do terminal
 void renderizar_matriz_na_tela(void);
@@ -116,7 +133,15 @@ int exibir_tela_fim_de_partida(int numero_vencedor, int pontos_jogador_1,
 // desenha o power-up na quadra em formato de bloco 3x5 pra ficar grande e facil de pegar
 void desenhar_item_powerup(int linha, int coluna, char simbolo_powerup, int codigo_cor);
 
-// mostra na ultima linha da tela a legenda ou qual power-up esta ativo no momento
+// mostra na ultima linha da quadra a legenda ou qual power-up esta ativo no momento
 void desenhar_barra_status_powerup(const char *texto_status);
+
+// desenha uma carta de habilidade numerada no painel lateral esquerdo ou direito
+void desenhar_carta_habilidade(int linha_topo, int coluna_esquerda, char numero_tecla,
+                               const char *nome_carta, const char *texto_status,
+                               int estado_carta, int codigo_cor_jogador);
+
+// desenha a barreira vertical da carta Escudo na linha de defesa do jogador
+void desenhar_escudo_vertical(int coluna_escudo, char simbolo_escudo, int codigo_cor);
 
 #endif

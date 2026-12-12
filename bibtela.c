@@ -18,6 +18,12 @@
 // tamanho seguro pros vetores de char usados no sprintf do placar e das mensagens
 #define TAMANHO_BUFFER_TEXTO 128
 
+// deslocamentos internos usados ao desenhar uma carta de habilidade de 4 linhas
+#define DESLOCAMENTO_LINHA_TITULO_CARTA 1
+#define DESLOCAMENTO_LINHA_STATUS_CARTA 2
+#define DESLOCAMENTO_LINHA_BASE_CARTA   3
+#define ESPACO_BORDA_CARTA              1
+
 // matriz que guarda todos os caracteres que vao aparecer na tela nesse frame
 // usamos static pra deixar essas matrizes privadas dentro da bibtela.c
 // assim o pong.c e obrigado a usar as funcoes da biblioteca e nao mexe direto na matriz
@@ -196,37 +202,44 @@ void desenhar_texto_centralizado(int linha, const char *texto, int codigo_cor) {
     desenhar_texto_na_matriz(linha, coluna_inicial, texto, codigo_cor);
 }
 
-// desenha a moldura da quadra e opcionalmente a rede no meio
+// centraliza um texto apenas dentro da largura da quadra central
+void desenhar_texto_centralizado_na_quadra(int linha, const char *texto, int codigo_cor) {
+    int comprimento_texto = (int)strlen(texto);
+    int coluna_inicial = COLUNA_INICIO_QUADRA + ((LARGURA_QUADRA - comprimento_texto) / 2);
+
+    if (coluna_inicial <= COLUNA_INICIO_QUADRA) {
+        coluna_inicial = COLUNA_INICIO_QUADRA + 1;
+    }
+
+    desenhar_texto_na_matriz(linha, coluna_inicial, texto, codigo_cor);
+}
+
+// desenha a moldura da tela inteira (menus) ou apenas da quadra central (partida)
 void desenhar_borda_arena(int exibir_rede_central) {
     int indice_linha;
     int indice_coluna;
     int ultima_linha = TOTAL_LINHAS_TELA - 1;
-    int ultima_coluna = TOTAL_COLUNAS_TELA - 1;
-    int coluna_central = TOTAL_COLUNAS_TELA / 2;
+    int coluna_esquerda = exibir_rede_central ? COLUNA_INICIO_QUADRA : 0;
+    int coluna_direita = exibir_rede_central ? COLUNA_FIM_QUADRA : (TOTAL_COLUNAS_TELA - 1);
 
-    // percorre todas as colunas desenhando o teto (linha 0) e o chao (ultima linha)
-    for (indice_coluna = 0; indice_coluna < TOTAL_COLUNAS_TELA; indice_coluna++) {
+    for (indice_coluna = coluna_esquerda; indice_coluna <= coluna_direita; indice_coluna++) {
         desenhar_caractere_na_matriz(0, indice_coluna, '-', COR_BORDA_ARENA);
         desenhar_caractere_na_matriz(ultima_linha, indice_coluna, '-', COR_BORDA_ARENA);
     }
 
-    // percorre as linhas internas desenhando as paredes laterais esquerda e direita
     for (indice_linha = 1; indice_linha < ultima_linha; indice_linha++) {
-        desenhar_caractere_na_matriz(indice_linha, 0, '|', COR_BORDA_ARENA);
-        desenhar_caractere_na_matriz(indice_linha, ultima_coluna, '|', COR_BORDA_ARENA);
+        desenhar_caractere_na_matriz(indice_linha, coluna_esquerda, '|', COR_BORDA_ARENA);
+        desenhar_caractere_na_matriz(indice_linha, coluna_direita, '|', COR_BORDA_ARENA);
 
-        // o resto da divisao por 2 (indice_linha % 2 == 1) faz desenhar linha sim, linha nao
-        // isso cria o efeito pontilhado da rede no meio da quadra
         if (exibir_rede_central && (indice_linha % 2 == 1)) {
-            desenhar_caractere_na_matriz(indice_linha, coluna_central, ':', COR_BORDA_ARENA);
+            desenhar_caractere_na_matriz(indice_linha, COLUNA_CENTRAL_QUADRA, ':', COR_BORDA_ARENA);
         }
     }
 
-    // coloca '+' nos quatro cantos pra fechar o retangulo
-    desenhar_caractere_na_matriz(0, 0, '+', COR_BORDA_ARENA);
-    desenhar_caractere_na_matriz(0, ultima_coluna, '+', COR_BORDA_ARENA);
-    desenhar_caractere_na_matriz(ultima_linha, 0, '+', COR_BORDA_ARENA);
-    desenhar_caractere_na_matriz(ultima_linha, ultima_coluna, '+', COR_BORDA_ARENA);
+    desenhar_caractere_na_matriz(0, coluna_esquerda, '+', COR_BORDA_ARENA);
+    desenhar_caractere_na_matriz(0, coluna_direita, '+', COR_BORDA_ARENA);
+    desenhar_caractere_na_matriz(ultima_linha, coluna_esquerda, '+', COR_BORDA_ARENA);
+    desenhar_caractere_na_matriz(ultima_linha, coluna_direita, '+', COR_BORDA_ARENA);
 }
 
 // manda o conteudo das duas matrizes (letras e cores) pro terminal de verdade
@@ -412,10 +425,10 @@ void mover_raquete_com_limites(int *ponteiro_linha_topo, int deslocamento_vertic
     *ponteiro_linha_topo = nova_linha_topo;
 }
 
-// desenha a bola (ou os pontinhos do rastro) so se estiver dentro das bordas
+// desenha a bola (ou os pontinhos do rastro) so se estiver dentro das bordas da quadra
 void desenhar_elemento_bola(int linha, int coluna, char simbolo_bola, int codigo_cor) {
     int dentro_linhas_internas = (linha > 0 && linha < TOTAL_LINHAS_TELA - 1);
-    int dentro_colunas_internas = (coluna > 0 && coluna < TOTAL_COLUNAS_TELA - 1);
+    int dentro_colunas_internas = (coluna > COLUNA_INICIO_QUADRA && coluna < COLUNA_FIM_QUADRA);
 
     if (dentro_linhas_internas && dentro_colunas_internas) {
         desenhar_caractere_na_matriz(linha, coluna, simbolo_bola, codigo_cor);
@@ -427,9 +440,10 @@ void desenhar_elemento_bola(int linha, int coluna, char simbolo_bola, int codigo
 // |+++|
 // +---+
 void desenhar_item_powerup(int linha, int coluna, char simbolo_powerup, int codigo_cor) {
-    // checa margem de 1 linha pra cima/baixo e 2 colunas pra esquerda/direita
+    // checa margem de 1 linha pra cima/baixo e 2 colunas pros lados em relacao as paredes da quadra
     int posicao_segura = (linha > 1 && linha < TOTAL_LINHAS_TELA - 2 &&
-                          coluna > 2 && coluna < TOTAL_COLUNAS_TELA - 3);
+                          coluna > COLUNA_INICIO_QUADRA + 2 &&
+                          coluna < COLUNA_FIM_QUADRA - 2);
 
     if (posicao_segura) {
         // borda de cima do bloco
@@ -455,16 +469,83 @@ void desenhar_item_powerup(int linha, int coluna, char simbolo_powerup, int codi
     }
 }
 
-// coloca na borda de baixo (ultima linha) o status do power-up ativo ou a legenda deles
+// coloca na borda de baixo da quadra o status do power-up ativo ou a legenda deles
 void desenhar_barra_status_powerup(const char *texto_status) {
     char texto_hud[TAMANHO_BUFFER_TEXTO];
 
     // monta a frase formatada dentro do buffer texto_hud
     sprintf(texto_hud, " Power-Ups: %s ", texto_status);
-    desenhar_texto_centralizado(TOTAL_LINHAS_TELA - 1, texto_hud, COR_DESTAQUE_MENU);
+    desenhar_texto_centralizado_na_quadra(TOTAL_LINHAS_TELA - 1, texto_hud, COR_DESTAQUE_MENU);
 }
 
-// monta e centraliza o placar na linha 0 (topo da matriz), incluindo a dificuldade quando for vs CPU
+// desenha uma carta de habilidade de 4 linhas e 14 colunas fora da quadra
+void desenhar_carta_habilidade(int linha_topo, int coluna_esquerda, char numero_tecla,
+                               const char *nome_carta, const char *texto_status,
+                               int estado_carta, int codigo_cor_jogador) {
+    char linha_titulo[TAMANHO_BUFFER_TEXTO];
+    char linha_estado[TAMANHO_BUFFER_TEXTO];
+    int indice_coluna;
+    int coluna_direita = coluna_esquerda + LARGURA_PAINEL_CARTAS - 1;
+    int cor_borda = COR_TEXTO_PADRAO;
+    int cor_status = COR_TEXTO_PADRAO;
+
+    if (estado_carta == ESTADO_CARTA_ATIVA) {
+        cor_borda = COR_DESTAQUE_MENU;
+        cor_status = COR_MODO_TURBO;
+    } else if (estado_carta == ESTADO_CARTA_PRONTA) {
+        cor_borda = codigo_cor_jogador;
+        cor_status = codigo_cor_jogador;
+    }
+
+    desenhar_caractere_na_matriz(linha_topo, coluna_esquerda, '+', cor_borda);
+    desenhar_caractere_na_matriz(linha_topo, coluna_direita, '+', cor_borda);
+    desenhar_caractere_na_matriz(linha_topo + DESLOCAMENTO_LINHA_BASE_CARTA,
+                                 coluna_esquerda, '+', cor_borda);
+    desenhar_caractere_na_matriz(linha_topo + DESLOCAMENTO_LINHA_BASE_CARTA,
+                                 coluna_direita, '+', cor_borda);
+
+    for (indice_coluna = coluna_esquerda + ESPACO_BORDA_CARTA;
+         indice_coluna < coluna_direita;
+         indice_coluna++) {
+        desenhar_caractere_na_matriz(linha_topo, indice_coluna, '-', cor_borda);
+        desenhar_caractere_na_matriz(linha_topo + DESLOCAMENTO_LINHA_BASE_CARTA,
+                                     indice_coluna, '-', cor_borda);
+    }
+
+    desenhar_caractere_na_matriz(linha_topo + DESLOCAMENTO_LINHA_TITULO_CARTA,
+                                 coluna_esquerda, '|', cor_borda);
+    desenhar_caractere_na_matriz(linha_topo + DESLOCAMENTO_LINHA_TITULO_CARTA,
+                                 coluna_direita, '|', cor_borda);
+    desenhar_caractere_na_matriz(linha_topo + DESLOCAMENTO_LINHA_STATUS_CARTA,
+                                 coluna_esquerda, '|', cor_borda);
+    desenhar_caractere_na_matriz(linha_topo + DESLOCAMENTO_LINHA_STATUS_CARTA,
+                                 coluna_direita, '|', cor_borda);
+
+    sprintf(linha_titulo, "[%c]%-9.9s", numero_tecla, nome_carta);
+    sprintf(linha_estado, " %-11.11s", texto_status);
+
+    desenhar_texto_na_matriz(linha_topo + DESLOCAMENTO_LINHA_TITULO_CARTA,
+                             coluna_esquerda + ESPACO_BORDA_CARTA,
+                             linha_titulo,
+                             (estado_carta == ESTADO_CARTA_RECARREGANDO)
+                                 ? COR_TEXTO_PADRAO
+                                 : COR_DESTAQUE_MENU);
+    desenhar_texto_na_matriz(linha_topo + DESLOCAMENTO_LINHA_STATUS_CARTA,
+                             coluna_esquerda + ESPACO_BORDA_CARTA,
+                             linha_estado,
+                             cor_status);
+}
+
+// desenha a linha vertical de protecao da carta Escudo cobrindo toda a altura jogavel
+void desenhar_escudo_vertical(int coluna_escudo, char simbolo_escudo, int codigo_cor) {
+    int indice_linha;
+
+    for (indice_linha = 1; indice_linha < TOTAL_LINHAS_TELA - 1; indice_linha++) {
+        desenhar_caractere_na_matriz(indice_linha, coluna_escudo, simbolo_escudo, codigo_cor);
+    }
+}
+
+// monta e centraliza o placar na linha 0 da quadra, incluindo a dificuldade quando for vs CPU
 void desenhar_placar_no_topo(int pontos_jogador_1, int pontos_jogador_2,
                              int modo_contra_cpu, int dificuldade_ia,
                              int pontos_para_vitoria) {
@@ -481,9 +562,9 @@ void desenhar_placar_no_topo(int pontos_jogador_1, int pontos_jogador_2,
         }
     }
 
-    sprintf(texto_placar, " P1 %d x %d %s (ate %d) | P:Pausa R:Novo Q:Sair ",
+    sprintf(texto_placar, " P1 %d x %d %s (ate %d) | P:Pausa R:Novo ",
             pontos_jogador_1, pontos_jogador_2, rotulo_adversario, pontos_para_vitoria);
-    desenhar_texto_centralizado(0, texto_placar, COR_BARRA_PLACAR);
+    desenhar_texto_centralizado_na_quadra(0, texto_placar, COR_BARRA_PLACAR);
 }
 
 // tela inicial do jogo; fica parada esperando escolher 1, 2 ou sair
@@ -506,14 +587,14 @@ int exibir_menu_inicial(void) {
         desenhar_texto_centralizado(8,  "2 - 2 Jogadores", COR_JOGADOR_2);
         desenhar_texto_centralizado(9,  "Q - Sair", COR_TEXTO_PADRAO);
 
-        // explicacao rapida do fator inovador direto no menu
-        desenhar_texto_centralizado(12, "Inovacao: Power-Ups na quadra", COR_MODO_TURBO);
-        desenhar_texto_centralizado(13, "[+] Aumenta raquete  [!] Bola turbo  [-] Encolhe rival",
+        desenhar_texto_centralizado(11, "Cartas de Habilidade (fora da quadra):", COR_DESTAQUE_MENU);
+        desenhar_texto_centralizado(12, "Raquete+  |  Congelar rival  |  Escudo no gol", COR_TEXTO_PADRAO);
+        desenhar_texto_centralizado(13, "P1: W/S e teclas 1, 2, 3   |   P2: Setas e teclas 7, 8, 9",
                                     COR_TEXTO_PADRAO);
 
-        desenhar_texto_centralizado(16, "P1: W / S   |   P2: Setas Cima / Baixo",
-                                    COR_TEXTO_PADRAO);
-        desenhar_texto_centralizado(17, "P: Pausar   |   R: Reiniciar   |   Q: Sair",
+        desenhar_texto_centralizado(16, "Power-Ups na quadra: [+]Raquete  [!]Turbo  [-]Rival",
+                                    COR_MODO_TURBO);
+        desenhar_texto_centralizado(18, "P: Pausar   |   R: Reiniciar   |   Q: Sair",
                                     COR_TEXTO_PADRAO);
 
         renderizar_matriz_na_tela();
