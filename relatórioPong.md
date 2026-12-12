@@ -1,4 +1,4 @@
-# Registro de Uso de IA e Configuração do Ambiente - Pong em C
+# Pong em C (bibtela)
 
 **Disciplina:** Programação Estruturada  
 **Professor:** Eleudson Queiroz  
@@ -7,11 +7,29 @@
 
 ---
 
+## Estrutura do Projeto
+
+- `bibtela.h` e `bibtela.c`: biblioteca TUI adaptada pela equipe com matriz lógica (`22x64`), suporte a cores, renderização sem piscar, leitura não bloqueante de teclas (`ler_tecla_pressionada`), movimentação de raquetes com limites (`mover_raquete_com_limites`), placar no topo, menus e barra de status de Power-Ups.
+- `pong.c`: lógica do jogo organizada em `structs` (`EstadoPartida`, `Raquete`, `Bola`, `ControlePowerUp`), contendo física de colisão, IA da CPU, pontuação, condição de vitória e reinício de partida.
+
+---
+
+## Controles
+
+- **Jogador 1 (esquerda):** `W` e `S`
+- **Jogador 2 (direita):** `Seta para cima` e `Seta para baixo`
+- **Pausar / Retomar:** `P`
+- **Nova partida:** `R`
+- **Menu (ao fim da partida):** `M`
+- **Sair:** `Q` ou `ESC`
+
+---
+
 ## Como usamos a IA no projeto
 
 A gente fez a maior parte do trabalho na mão (uns 80%), incluindo a separação da `bibtela.h`, `bibtela.c` e `pong.c`, a matriz da tela, o desenho das bordas, o placar, o menu de 1 ou 2 jogadores, a pausa e a tela de nova partida.
 
-Usamos a IA em cerca de 20% do código, só nas partes que deram mais trabalho ou que pedimos ajuda pra ajustar: a leitura do teclado sem travar o loop (principalmente as setas), o jeito de atualizar a tela sem ficar piscando, a conta da colisão/ângulo da bolinha, a compatibilidade entre Git Bash (Windows) e Linux com `ncurses`, além da ideia dos power-ups na quadra e do ajuste final de velocidade do jogo.
+Usamos a IA em cerca de 20% do código, só nas partes que deram mais trabalho ou que pedimos ajuda pra ajustar: a leitura do teclado sem travar o loop (principalmente as setas), o jeito de atualizar a tela sem ficar piscando, a conta da colisão/ângulo da bolinha, a compatibilidade entre Git Bash (Windows) e Linux com `ncurses`, além da ideia dos power-ups na quadra, do ajuste final de velocidade do jogo e da revisão de Clean Code.
 
 ---
 
@@ -22,7 +40,6 @@ Além do Pong básico, colocamos algumas novidades no jogo:
 - **Rastro na bolinha:** a bola deixa um rastro curto (`*` e `.`) conforme anda e muda de cor quando o Turbo está ligado.
 - **Cores e modos de jogo:** suporte a cores no terminal (Windows e `ncurses`) e opção de jogar sozinho contra a CPU ou 2 jogadores no mesmo teclado.
 - **Pausa e nova partida:** dá pra pausar com `P` e reiniciar na hora com `R`.
-
 ---
 
 ## Diário de Prompts
@@ -39,7 +56,7 @@ Além do Pong básico, colocamos algumas novidades no jogo:
 
 ### 2. Tela piscando e cores no terminal
 - **Data/Hora:** 26/11/2026 - 15:18
-- **Quem usou:** José Dhiogo Frutuoso da Silva
+- **Quem usou:** Francisco Rafael Araújo Lopes
 - **Modelo:** Neon 4
 - **Prompt:**
   > minha funcao de desenhar a tela ta usando system("cls") e fica piscando demais no windows, alem de ficar tudo branco. como eu faço pra imprimir a matriz sem piscar e colocar cor nas raquetes e na bolinha, funcionando tanto no windows quanto na ncurses?
@@ -64,12 +81,11 @@ Além do Pong básico, colocamos algumas novidades no jogo:
 - **Prompt:**
   > fui compilar no git bash com gcc pong.c bibtela.c -o pong.exe -lncurses e deu erro que nao achou ncurses.h. como uso #ifdef _WIN32 na bibtela pra compilar direto no git bash sem instalar nada e continuar funcionando com -lncurses no linux?
 - **O que aproveitamos:** Colocamos os blocos `#ifdef _WIN32` / `#else` no `bibtela.h` e `bibtela.c` pra compilar direto com `gcc pong.c bibtela.c -o pong.exe` no Windows e rodar com `winpty ./pong.exe` no Git Bash.
-
 ---
 
 ### 5. Sistema de Power-Ups (Fator Inovador)
 - **Data/Hora:** 02/12/2026 - 22:30
-- **Quem usou:** José Dhiogo Frutuoso da Silva
+- **Quem usou:** Francisco Rafael Araújo Lopes
 - **Modelo:** Neon 4
 - **Prompt:**
   > adicione algo de inovador no pong e deixe destacado que e o fator inovador do jogo
@@ -79,12 +95,21 @@ Além do Pong básico, colocamos algumas novidades no jogo:
 
 ### 6. Ajuste de velocidade (+40%) e simplificação da interface
 - **Data/Hora:** 02/12/2026 - 22:45
-- **Quem usou:** José Dhiogo Frutuoso da Silva
+- **Quem usou:** Francisco Rafael Araújo Lopes
 - **Modelo:** Neon 4
 - **Prompt:**
   > faça a bolinha e o jogo em si ser mais rapido, faça 40% mais rapido, esta muito lento, gostei dos power ups, e deixe a interface um pouco mais simples
 - **O que aproveitamos:** Diminuímos o `pausar_ms` de `15` para `9`, baixamos o `intervalo_bola` inicial de `4` para `3` (e `1` no modo Turbo), sincronizamos a CPU para acompanhar o ritmo novo e deixamos o menu, o placar e a tela final mais limpos.
 
+---
+
+### 7. Refatoração para Clean Code e comentários detalhados
+- **Data/Hora:** 11/12/2026 - 20:15
+- **Quem usou:** José Dhiogo Frutuoso da Silva
+- **Modelo:** Neon 4
+- **Prompt:**
+  > faça todos os codigos seguirem o cleancode, nao tendo variaveis com nomes pequenos, mas variaveis com nomes intuitivos, como diz o clean code. alem disso, adicione comentarios em tudo explicando oque cada coisa faz, e para oque cada decisao e linha serve.
+- **O que aproveitamos:** Renomeamos variáveis e funções curtas para nomes descritivos (`ler_tecla_pressionada`, `matriz_cores`, `velocidade_vertical`, `contador_rebatidas`, `desenhar_item_powerup`, `pausar_execucao_ms`), organizamos o estado do jogo em `structs` (`EstadoPartida`, `Raquete`, `Bola`, `ControlePowerUp`) e adicionamos comentários detalhados explicando cada parte do código.
 ---
 
 ## Configuração do Ambiente de Desenvolvimento
