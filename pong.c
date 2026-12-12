@@ -30,8 +30,11 @@
 #define FASE_CADENCIA_NORMAL_QUATRO 4
 #define PERIODO_CADENCIA_ACELERADA  10
 #define PERIODO_CADENCIA_TURBO      5
-// a CPU decide se sobe ou desce a cada 2 ciclos pra acompanhar a bola sem ficar invencivel
-#define INTERVALO_REACAO_CPU        2
+// intervalos de reacao da CPU em ciclos conforme a dificuldade escolhida
+#define INTERVALO_REACAO_CPU_FACIL   4
+#define INTERVALO_REACAO_CPU_MEDIO   2
+#define INTERVALO_REACAO_CPU_DIFICIL 1
+#define MARGEM_ERRO_CPU_FACIL        1
 // a cada 4 rebatidas seguidas sem gol a bola entra no ritmo acelerado
 #define REBATIDAS_PARA_ACELERAR     4
 
@@ -100,6 +103,7 @@ typedef struct {
 // struct principal que junta todo o estado de uma partida em um lugar so
 typedef struct {
     int modo_contra_cpu;            // 1 se esta jogando contra a CPU, 0 se e 2 jogadores
+    int dificuldade_ia;             // DIFICULDADE_IA_FACIL, MEDIO ou DIFICIL
     int pontos_jogador_1;           // placar do jogador da esquerda
     int pontos_jogador_2;           // placar do jogador da direita (ou CPU)
     int partida_pausada;            // 1 se apertou P pra pausar, 0 se esta rodando
@@ -134,10 +138,12 @@ static void reiniciar_bola_no_centro(Bola *bola, int direcao_horizontal_inicial)
 }
 
 // prepara todos os valores iniciais quando uma partida nova comeca
-static void inicializar_estado_da_partida(EstadoPartida *partida, int modo_contra_cpu) {
+static void inicializar_estado_da_partida(EstadoPartida *partida, int modo_contra_cpu,
+                                          int dificuldade_ia) {
     int indice_item;
 
     partida->modo_contra_cpu = modo_contra_cpu;
+    partida->dificuldade_ia = dificuldade_ia;
     partida->pontos_jogador_1 = 0;
     partida->pontos_jogador_2 = 0;
     partida->partida_pausada = 0;
@@ -213,23 +219,49 @@ static int processar_entrada_do_teclado(EstadoPartida *partida) {
     return RESULTADO_CONTINUAR_PARTIDA;
 }
 
-// controla a raquete da direita automaticamente no modo 1 Jogador
+// controla a raquete da direita automaticamente no modo 1 Jogador respeitando o nivel da IA
 static void atualizar_movimento_da_cpu(EstadoPartida *partida) {
+    int intervalo_reacao = INTERVALO_REACAO_CPU_MEDIO;
     int bola_indo_para_direita = (partida->bola.velocidade_horizontal > 0);
-    int ciclo_de_reacao = (partida->contador_ciclos % INTERVALO_REACAO_CPU == 0);
+    int linha_alvo;
+    int centro_raquete_cpu;
+    int margem_tolerancia = 0;
 
-    if (!partida->modo_contra_cpu || !bola_indo_para_direita || !ciclo_de_reacao) {
+    if (!partida->modo_contra_cpu) {
         return;
     }
 
-    int centro_raquete_cpu = partida->raquete_jogador_2.linha_topo +
-                             (partida->raquete_jogador_2.altura_atual / 2);
+    if (partida->dificuldade_ia == DIFICULDADE_IA_FACIL) {
+        intervalo_reacao = INTERVALO_REACAO_CPU_FACIL;
+        margem_tolerancia = MARGEM_ERRO_CPU_FACIL;
+        if (!bola_indo_para_direita || partida->bola.coluna < (TOTAL_COLUNAS_TELA / 2)) {
+            return;
+        }
+    } else if (partida->dificuldade_ia == DIFICULDADE_IA_DIFICIL) {
+        intervalo_reacao = INTERVALO_REACAO_CPU_DIFICIL;
+    } else {
+        intervalo_reacao = INTERVALO_REACAO_CPU_MEDIO;
+        if (!bola_indo_para_direita) {
+            return;
+        }
+    }
 
-    if (partida->bola.linha < centro_raquete_cpu) {
+    if (partida->contador_ciclos % intervalo_reacao != 0) {
+        return;
+    }
+
+    linha_alvo = bola_indo_para_direita
+                     ? partida->bola.linha
+                     : (TOTAL_LINHAS_TELA / 2);
+
+    centro_raquete_cpu = partida->raquete_jogador_2.linha_topo +
+                         (partida->raquete_jogador_2.altura_atual / 2);
+
+    if (linha_alvo < centro_raquete_cpu - margem_tolerancia) {
         mover_raquete_com_limites(&partida->raquete_jogador_2.linha_topo,
                                   -PASSO_MOVIMENTO_CPU,
                                   partida->raquete_jogador_2.altura_atual);
-    } else if (partida->bola.linha > centro_raquete_cpu) {
+    } else if (linha_alvo > centro_raquete_cpu + margem_tolerancia) {
         mover_raquete_com_limites(&partida->raquete_jogador_2.linha_topo,
                                   PASSO_MOVIMENTO_CPU,
                                   partida->raquete_jogador_2.altura_atual);
@@ -478,6 +510,7 @@ static void desenhar_quadro_da_partida(const EstadoPartida *partida) {
     desenhar_placar_no_topo(partida->pontos_jogador_1,
                             partida->pontos_jogador_2,
                             partida->modo_contra_cpu,
+                            partida->dificuldade_ia,
                             PONTOS_PARA_VITORIA);
     formatar_status_powerup(partida, texto_status_hud);
     desenhar_barra_status_powerup(texto_status_hud);
@@ -536,11 +569,11 @@ static void desenhar_quadro_da_partida(const EstadoPartida *partida) {
 }
 
 // executa o game loop completo de uma partida ate ela terminar, reiniciar ou sair
-static int executar_partida(int modo_contra_cpu) {
+static int executar_partida(int modo_contra_cpu, int dificuldade_ia) {
     EstadoPartida partida;
     int resultado_acao;
 
-    inicializar_estado_da_partida(&partida, modo_contra_cpu);
+    inicializar_estado_da_partida(&partida, modo_contra_cpu, dificuldade_ia);
     configurar_leitura_nao_bloqueante(1);
 
     while (1) {
@@ -573,15 +606,29 @@ int main(void) {
     iniciar_tela();
 
     while (1) {
+        int modo_contra_cpu;
+        int dificuldade_ia = DIFICULDADE_IA_MEDIO;
+
         opcao_escolhida_no_menu = exibir_menu_inicial();
 
         if (opcao_escolhida_no_menu == OPCAO_MENU_SAIR) {
             break;
         }
 
+        modo_contra_cpu = (opcao_escolhida_no_menu == OPCAO_MENU_UM_JOGADOR);
+
+        if (modo_contra_cpu) {
+            dificuldade_ia = exibir_menu_dificuldade_ia();
+            if (dificuldade_ia == DIFICULDADE_IA_SAIR) {
+                break;
+            }
+            if (dificuldade_ia == DIFICULDADE_IA_VOLTAR) {
+                continue;
+            }
+        }
+
         do {
-            int modo_contra_cpu = (opcao_escolhida_no_menu == OPCAO_MENU_UM_JOGADOR);
-            acao_pos_partida = executar_partida(modo_contra_cpu);
+            acao_pos_partida = executar_partida(modo_contra_cpu, dificuldade_ia);
         } while (acao_pos_partida == ACAO_REINICIAR_PARTIDA);
 
         if (acao_pos_partida == ACAO_ENCERRAR_JOGO) {

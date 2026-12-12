@@ -464,12 +464,22 @@ void desenhar_barra_status_powerup(const char *texto_status) {
     desenhar_texto_centralizado(TOTAL_LINHAS_TELA - 1, texto_hud, COR_DESTAQUE_MENU);
 }
 
-// monta e centraliza o placar na linha 0 (topo da matriz), como pede o enunciado
+// monta e centraliza o placar na linha 0 (topo da matriz), incluindo a dificuldade quando for vs CPU
 void desenhar_placar_no_topo(int pontos_jogador_1, int pontos_jogador_2,
-                             int modo_contra_cpu, int pontos_para_vitoria) {
+                             int modo_contra_cpu, int dificuldade_ia,
+                             int pontos_para_vitoria) {
     char texto_placar[TAMANHO_BUFFER_TEXTO];
-    // escolhe o nome do adversario dependendo do modo escolhido no menu
-    const char *rotulo_adversario = modo_contra_cpu ? "CPU" : "P2";
+    const char *rotulo_adversario = "P2";
+
+    if (modo_contra_cpu) {
+        if (dificuldade_ia == DIFICULDADE_IA_FACIL) {
+            rotulo_adversario = "CPU-F";
+        } else if (dificuldade_ia == DIFICULDADE_IA_DIFICIL) {
+            rotulo_adversario = "CPU-D";
+        } else {
+            rotulo_adversario = "CPU-M";
+        }
+    }
 
     sprintf(texto_placar, " P1 %d x %d %s (ate %d) | P:Pausa R:Novo Q:Sair ",
             pontos_jogador_1, pontos_jogador_2, rotulo_adversario, pontos_para_vitoria);
@@ -492,7 +502,7 @@ int exibir_menu_inicial(void) {
         desenhar_texto_centralizado(3,  "PONG EM C", COR_DESTAQUE_MENU);
         desenhar_texto_centralizado(4,  "bibtela", COR_TEXTO_PADRAO);
 
-        desenhar_texto_centralizado(7,  "1 - Jogar vs CPU", COR_JOGADOR_1);
+        desenhar_texto_centralizado(7,  "1 - Jogar vs CPU (escolher dificuldade)", COR_JOGADOR_1);
         desenhar_texto_centralizado(8,  "2 - 2 Jogadores", COR_JOGADOR_2);
         desenhar_texto_centralizado(9,  "Q - Sair", COR_TEXTO_PADRAO);
 
@@ -516,6 +526,42 @@ int exibir_menu_inicial(void) {
             return OPCAO_MENU_DOIS_JOGADORES;
         } else if (tecla_digitada == 'q' || tecla_digitada == 'Q' || tecla_digitada == TECLA_ESC) {
             return OPCAO_MENU_SAIR;
+        }
+    }
+}
+
+// tela secundaria exibida logo apos escolher "1 - Jogar vs CPU" pra definir o nivel da IA
+int exibir_menu_dificuldade_ia(void) {
+    int tecla_digitada;
+
+    configurar_leitura_nao_bloqueante(0);
+
+    while (1) {
+        limpar_matriz_tela();
+        desenhar_borda_arena(0);
+
+        desenhar_texto_centralizado(4,  "DIFICULDADE DA CPU", COR_DESTAQUE_MENU);
+
+        desenhar_texto_centralizado(8,  "1 - Facil   (CPU mais lenta)", COR_JOGADOR_1);
+        desenhar_texto_centralizado(10, "2 - Medio   (Ritmo equilibrado)", COR_BOLA_NORMAL);
+        desenhar_texto_centralizado(12, "3 - Dificil (Reacao rapida)", COR_MODO_TURBO);
+
+        desenhar_texto_centralizado(16, "M - Voltar ao menu", COR_TEXTO_PADRAO);
+        desenhar_texto_centralizado(17, "Q - Sair", COR_TEXTO_PADRAO);
+
+        renderizar_matriz_na_tela();
+
+        tecla_digitada = ler_tecla_pressionada();
+        if (tecla_digitada == '1') {
+            return DIFICULDADE_IA_FACIL;
+        } else if (tecla_digitada == '2') {
+            return DIFICULDADE_IA_MEDIO;
+        } else if (tecla_digitada == '3') {
+            return DIFICULDADE_IA_DIFICIL;
+        } else if (tecla_digitada == 'm' || tecla_digitada == 'M') {
+            return DIFICULDADE_IA_VOLTAR;
+        } else if (tecla_digitada == 'q' || tecla_digitada == 'Q' || tecla_digitada == TECLA_ESC) {
+            return DIFICULDADE_IA_SAIR;
         }
     }
 }

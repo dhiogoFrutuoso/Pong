@@ -45,6 +45,13 @@
 #define ACAO_REINICIAR_PARTIDA    1
 #define ACAO_VOLTAR_AO_MENU       2
 
+// niveis de dificuldade da CPU quando o jogador escolhe 1 Jogador
+#define DIFICULDADE_IA_SAIR      -1
+#define DIFICULDADE_IA_VOLTAR     0
+#define DIFICULDADE_IA_FACIL      1
+#define DIFICULDADE_IA_MEDIO      2
+#define DIFICULDADE_IA_DIFICIL    3
+
 // prepara o terminal antes de comecar (esconde o cursor, ativa cores e limpa a matriz)
 void iniciar_tela(void);
 
@@ -93,10 +100,14 @@ void desenhar_elemento_bola(int linha, int coluna, char simbolo_bola, int codigo
 
 // monta o texto do placar e coloca centralizado na linha 0 (borda superior)
 void desenhar_placar_no_topo(int pontos_jogador_1, int pontos_jogador_2,
-                             int modo_contra_cpu, int pontos_para_vitoria);
+                             int modo_contra_cpu, int dificuldade_ia,
+                             int pontos_para_vitoria);
 
 // mostra a tela inicial e fica num loop ate o usuario escolher 1, 2 ou Q
 int exibir_menu_inicial(void);
+
+// mostra a selecao de dificuldade da CPU logo depois de escolher jogar contra a IA
+int exibir_menu_dificuldade_ia(void);
 
 // mostra quem venceu, o placar final e espera o usuario escolher R, M ou Q
 int exibir_tela_fim_de_partida(int numero_vencedor, int pontos_jogador_1,
