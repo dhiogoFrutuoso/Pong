@@ -13,16 +13,24 @@
 #define PREFIXO_TECLA_ESTENDIDA_224  224
 #define CODIGO_WINDOWS_SETA_CIMA     72
 #define CODIGO_WINDOWS_SETA_BAIXO    80
+#else
+#include <sys/time.h> // gettimeofday pra medir tempo real em milissegundos no linux
 #endif
 
 // tamanho seguro pros vetores de char usados no sprintf do placar e das mensagens
 #define TAMANHO_BUFFER_TEXTO 128
 
+// fator de conversao de segundos pra milissegundos usado no relogio portatil
+#define MILISSEGUNDOS_POR_SEGUNDO       1000UL
+#define MICROSSEGUNDOS_POR_MILISSEGUNDO  1000UL
+
 // deslocamentos internos usados ao desenhar uma carta de habilidade de 4 linhas
+#define ALTURA_VISUAL_CARTA_DESENHO     4
 #define DESLOCAMENTO_LINHA_TITULO_CARTA 1
 #define DESLOCAMENTO_LINHA_STATUS_CARTA 2
 #define DESLOCAMENTO_LINHA_BASE_CARTA   3
 #define ESPACO_BORDA_CARTA              1
+#define LARGURA_INTERNA_CARTA           (LARGURA_PAINEL_CARTAS - (2 * ESPACO_BORDA_CARTA))
 
 // matriz que guarda todos os caracteres que vao aparecer na tela nesse frame
 // usamos static pra deixar essas matrizes privadas dentro da bibtela.c
@@ -77,6 +85,41 @@ void iniciar_tela(void) {
     // pega o identificador da janela de saida do console atual
     HANDLE identificador_console = GetStdHandle(STD_OUTPUT_HANDLE);
     CONSOLE_CURSOR_INFO informacoes_cursor;
+    CONSOLE_SCREEN_BUFFER_INFO informacoes_buffer;
+
+    // garante que a janela do console no windows comporte 100 colunas sem quebrar linha
+    if (GetConsoleScreenBufferInfo(identificador_console, &informacoes_buffer)) {
+        SHORT largura_necessaria = (SHORT)TOTAL_COLUNAS_TELA;
+        SHORT altura_necessaria = (SHORT)(TOTAL_LINHAS_TELA + 1);
+        COORD maior_janela_possivel = GetLargestConsoleWindowSize(identificador_console);
+
+        if (maior_janela_possivel.X >= largura_necessaria &&
+            maior_janela_possivel.Y >= altura_necessaria) {
+            if (informacoes_buffer.dwSize.X < largura_necessaria ||
+                informacoes_buffer.dwSize.Y < altura_necessaria) {
+                COORD novo_tamanho_buffer;
+                novo_tamanho_buffer.X = (informacoes_buffer.dwSize.X < largura_necessaria)
+                                            ? largura_necessaria
+                                            : informacoes_buffer.dwSize.X;
+                novo_tamanho_buffer.Y = (informacoes_buffer.dwSize.Y < altura_necessaria)
+                                            ? altura_necessaria
+                                            : informacoes_buffer.dwSize.Y;
+                SetConsoleScreenBufferSize(identificador_console, novo_tamanho_buffer);
+            }
+
+            if ((informacoes_buffer.srWindow.Right - informacoes_buffer.srWindow.Left + 1) <
+                    largura_necessaria ||
+                (informacoes_buffer.srWindow.Bottom - informacoes_buffer.srWindow.Top + 1) <
+                    altura_necessaria) {
+                SMALL_RECT retangulo_janela;
+                retangulo_janela.Left = 0;
+                retangulo_janela.Top = 0;
+                retangulo_janela.Right = (SHORT)(largura_necessaria - 1);
+                retangulo_janela.Bottom = (SHORT)(altura_necessaria - 1);
+                SetConsoleWindowInfo(identificador_console, TRUE, &retangulo_janela);
+            }
+        }
+    }
 
     // le o estado atual do cursor, muda bVisible pra FALSE e aplica de volta
     // fazemos isso pro tracinho do cursor nao ficar piscando no meio do jogo
@@ -187,7 +230,7 @@ void desenhar_texto_na_matriz(int linha, int coluna, const char *texto, int codi
     }
 }
 
-// centraliza automaticamente qualquer texto na largura da tela
+// centraliza automaticamente qualquer texto na largura da tela inteira
 void desenhar_texto_centralizado(int linha, const char *texto, int codigo_cor) {
     // pega quantas letras tem a frase
     int comprimento_texto = (int)strlen(texto);
@@ -203,10 +246,12 @@ void desenhar_texto_centralizado(int linha, const char *texto, int codigo_cor) {
 }
 
 // centraliza um texto apenas dentro da largura da quadra central
+// usamos isso pro placar e pra barra de power-ups nao invadirem os paineis laterais de cartas
 void desenhar_texto_centralizado_na_quadra(int linha, const char *texto, int codigo_cor) {
     int comprimento_texto = (int)strlen(texto);
     int coluna_inicial = COLUNA_INICIO_QUADRA + ((LARGURA_QUADRA - comprimento_texto) / 2);
 
+    // trava logo apos a parede esquerda da quadra caso o texto fique muito comprido
     if (coluna_inicial <= COLUNA_INICIO_QUADRA) {
         coluna_inicial = COLUNA_INICIO_QUADRA + 1;
     }
@@ -219,23 +264,30 @@ void desenhar_borda_arena(int exibir_rede_central) {
     int indice_linha;
     int indice_coluna;
     int ultima_linha = TOTAL_LINHAS_TELA - 1;
+    // durante o jogo a moldura fica so na regiao da quadra pra liberar os lados pras cartas
+    // nos menus (sem rede) a moldura ocupa a tela inteira
     int coluna_esquerda = exibir_rede_central ? COLUNA_INICIO_QUADRA : 0;
     int coluna_direita = exibir_rede_central ? COLUNA_FIM_QUADRA : (TOTAL_COLUNAS_TELA - 1);
 
+    // percorre as colunas da moldura desenhando o teto (linha 0) e o chao (ultima linha)
     for (indice_coluna = coluna_esquerda; indice_coluna <= coluna_direita; indice_coluna++) {
         desenhar_caractere_na_matriz(0, indice_coluna, '-', COR_BORDA_ARENA);
         desenhar_caractere_na_matriz(ultima_linha, indice_coluna, '-', COR_BORDA_ARENA);
     }
 
+    // percorre as linhas internas desenhando as paredes laterais esquerda e direita
     for (indice_linha = 1; indice_linha < ultima_linha; indice_linha++) {
         desenhar_caractere_na_matriz(indice_linha, coluna_esquerda, '|', COR_BORDA_ARENA);
         desenhar_caractere_na_matriz(indice_linha, coluna_direita, '|', COR_BORDA_ARENA);
 
+        // o resto da divisao por 2 (indice_linha % 2 == 1) faz desenhar linha sim, linha nao
+        // isso cria o efeito pontilhado da rede no meio da quadra
         if (exibir_rede_central && (indice_linha % 2 == 1)) {
             desenhar_caractere_na_matriz(indice_linha, COLUNA_CENTRAL_QUADRA, ':', COR_BORDA_ARENA);
         }
     }
 
+    // coloca '+' nos quatro cantos pra fechar o retangulo
     desenhar_caractere_na_matriz(0, coluna_esquerda, '+', COR_BORDA_ARENA);
     desenhar_caractere_na_matriz(0, coluna_direita, '+', COR_BORDA_ARENA);
     desenhar_caractere_na_matriz(ultima_linha, coluna_esquerda, '+', COR_BORDA_ARENA);
@@ -387,6 +439,19 @@ void pausar_execucao_ms(int milissegundos) {
 #endif
 }
 
+// devolve o tempo atual em milissegundos reais do sistema
+// usamos isso pro cronometro das cartas andar junto com o relogio real e nao depender do FPS do terminal
+unsigned long obter_tempo_atual_ms(void) {
+#ifdef _WIN32
+    return (unsigned long)GetTickCount();
+#else
+    struct timeval tempo_sistema;
+    gettimeofday(&tempo_sistema, NULL);
+    return ((unsigned long)tempo_sistema.tv_sec * MILISSEGUNDOS_POR_SEGUNDO) +
+           ((unsigned long)tempo_sistema.tv_usec / MICROSSEGUNDOS_POR_MILISSEGUNDO);
+#endif
+}
+
 // desenha a barra vertical da raquete comecando em linha_topo
 void desenhar_raquete_vertical(int linha_topo, int coluna_fixa, int altura_raquete,
                                char simbolo_raquete, int codigo_cor) {
@@ -479,6 +544,7 @@ void desenhar_barra_status_powerup(const char *texto_status) {
 }
 
 // desenha uma carta de habilidade de 4 linhas e 14 colunas fora da quadra
+// mostra numero de atalho, nome curto da habilidade e se esta pronta, ativa ou recarregando
 void desenhar_carta_habilidade(int linha_topo, int coluna_esquerda, char numero_tecla,
                                const char *nome_carta, const char *texto_status,
                                int estado_carta, int codigo_cor_jogador) {
@@ -489,6 +555,7 @@ void desenhar_carta_habilidade(int linha_topo, int coluna_esquerda, char numero_
     int cor_borda = COR_TEXTO_PADRAO;
     int cor_status = COR_TEXTO_PADRAO;
 
+    // escolhe a cor da carta conforme o estado pra bater o olho e saber se da pra usar
     if (estado_carta == ESTADO_CARTA_ATIVA) {
         cor_borda = COR_DESTAQUE_MENU;
         cor_status = COR_MODO_TURBO;
@@ -497,6 +564,7 @@ void desenhar_carta_habilidade(int linha_topo, int coluna_esquerda, char numero_
         cor_status = codigo_cor_jogador;
     }
 
+    // desenha os cantos '+' e os tracos '-' de cima e de baixo da moldura da carta
     desenhar_caractere_na_matriz(linha_topo, coluna_esquerda, '+', cor_borda);
     desenhar_caractere_na_matriz(linha_topo, coluna_direita, '+', cor_borda);
     desenhar_caractere_na_matriz(linha_topo + DESLOCAMENTO_LINHA_BASE_CARTA,
@@ -512,6 +580,7 @@ void desenhar_carta_habilidade(int linha_topo, int coluna_esquerda, char numero_
                                      indice_coluna, '-', cor_borda);
     }
 
+    // fecha as laterais das duas linhas internas da carta
     desenhar_caractere_na_matriz(linha_topo + DESLOCAMENTO_LINHA_TITULO_CARTA,
                                  coluna_esquerda, '|', cor_borda);
     desenhar_caractere_na_matriz(linha_topo + DESLOCAMENTO_LINHA_TITULO_CARTA,
@@ -521,8 +590,20 @@ void desenhar_carta_habilidade(int linha_topo, int coluna_esquerda, char numero_
     desenhar_caractere_na_matriz(linha_topo + DESLOCAMENTO_LINHA_STATUS_CARTA,
                                  coluna_direita, '|', cor_borda);
 
+    // centraliza o texto de estado dentro dos 12 espacos internos pra ficar limpo
+    int comprimento_status = (int)strlen(texto_status);
+    int espacos_esquerda = (LARGURA_INTERNA_CARTA - comprimento_status) / 2;
+    if (espacos_esquerda < 0) {
+        espacos_esquerda = 0;
+    }
+
+    // formata com largura fixa de 12 caracteres internos pra nunca encostar na borda direita
     sprintf(linha_titulo, "[%c]%-9.9s", numero_tecla, nome_carta);
-    sprintf(linha_estado, " %-11.11s", texto_status);
+    sprintf(linha_estado, "%*s%-*.*s",
+            espacos_esquerda, "",
+            LARGURA_INTERNA_CARTA - espacos_esquerda,
+            LARGURA_INTERNA_CARTA - espacos_esquerda,
+            texto_status);
 
     desenhar_texto_na_matriz(linha_topo + DESLOCAMENTO_LINHA_TITULO_CARTA,
                              coluna_esquerda + ESPACO_BORDA_CARTA,
@@ -577,15 +658,15 @@ int exibir_menu_inicial(void) {
 
     while (1) {
         limpar_matriz_tela();
-        // passa 0 na borda pra nao desenhar a rede no meio do menu
+        // passa 0 na borda pra usar a tela inteira nos menus sem desenhar a rede
         desenhar_borda_arena(0);
 
-        desenhar_texto_centralizado(3,  "PONG EM C", COR_DESTAQUE_MENU);
-        desenhar_texto_centralizado(4,  "bibtela", COR_TEXTO_PADRAO);
+        desenhar_texto_centralizado(2,  "PONG EM C", COR_DESTAQUE_MENU);
+        desenhar_texto_centralizado(3,  "bibtela", COR_TEXTO_PADRAO);
 
-        desenhar_texto_centralizado(7,  "1 - Jogar vs CPU (escolher dificuldade)", COR_JOGADOR_1);
-        desenhar_texto_centralizado(8,  "2 - 2 Jogadores", COR_JOGADOR_2);
-        desenhar_texto_centralizado(9,  "Q - Sair", COR_TEXTO_PADRAO);
+        desenhar_texto_centralizado(6,  "1 - Jogar vs CPU (escolher dificuldade)", COR_JOGADOR_1);
+        desenhar_texto_centralizado(7,  "2 - Multiplayer", COR_JOGADOR_2);
+        desenhar_texto_centralizado(8,  "Q - Sair", COR_TEXTO_PADRAO);
 
         desenhar_texto_centralizado(11, "Cartas de Habilidade (fora da quadra):", COR_DESTAQUE_MENU);
         desenhar_texto_centralizado(12, "Raquete+  |  Congelar rival  |  Escudo no gol", COR_TEXTO_PADRAO);
@@ -615,6 +696,7 @@ int exibir_menu_inicial(void) {
 int exibir_menu_dificuldade_ia(void) {
     int tecla_digitada;
 
+    // leitura bloqueante pra aguardar a escolha sem gastar CPU atoa
     configurar_leitura_nao_bloqueante(0);
 
     while (1) {
@@ -623,9 +705,12 @@ int exibir_menu_dificuldade_ia(void) {
 
         desenhar_texto_centralizado(4,  "DIFICULDADE DA CPU", COR_DESTAQUE_MENU);
 
-        desenhar_texto_centralizado(8,  "1 - Facil   (CPU mais lenta)", COR_JOGADOR_1);
-        desenhar_texto_centralizado(10, "2 - Medio   (Ritmo equilibrado)", COR_BOLA_NORMAL);
-        desenhar_texto_centralizado(12, "3 - Dificil (Reacao rapida)", COR_MODO_TURBO);
+        desenhar_texto_centralizado(8,  "1 - Facil   (CPU mais lenta, usa menos cartas)",
+                                    COR_JOGADOR_1);
+        desenhar_texto_centralizado(10, "2 - Medio   (Ritmo equilibrado e uso moderado)",
+                                    COR_BOLA_NORMAL);
+        desenhar_texto_centralizado(12, "3 - Dificil (Reacao rapida e cartas taticas)",
+                                    COR_MODO_TURBO);
 
         desenhar_texto_centralizado(16, "M - Voltar ao menu", COR_TEXTO_PADRAO);
         desenhar_texto_centralizado(17, "Q - Sair", COR_TEXTO_PADRAO);

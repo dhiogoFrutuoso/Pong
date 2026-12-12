@@ -11,10 +11,10 @@
 #endif
 
 // tamanho fixo da matriz que representa a tela inteira do jogo
-// 22 linhas por 80 colunas cabem sem quebrar linha no terminal
-// deixamos 14 colunas na esquerda e 14 na direita pros paineis das cartas de habilidade
+// 22 linhas por 100 colunas deixa a quadra central bem larga (70 colunas)
+// e ainda reserva 14 colunas em cada lado pros paineis das cartas de habilidade
 #define TOTAL_LINHAS_TELA               22
-#define TOTAL_COLUNAS_TELA              80
+#define TOTAL_COLUNAS_TELA              100
 #define LARGURA_PAINEL_CARTAS           14
 #define ESPACO_ENTRE_PAINEL_E_QUADRA    1
 #define COLUNA_PAINEL_ESQUERDO          0
@@ -84,7 +84,7 @@ void desenhar_caractere_na_matriz(int linha, int coluna, char caractere, int cod
 // escreve uma frase inteira na matriz comecando da linha e coluna informadas
 void desenhar_texto_na_matriz(int linha, int coluna, const char *texto, int codigo_cor);
 
-// faz a conta do tamanho do texto e escreve ele centralizado na linha informada
+// faz a conta do tamanho do texto e escreve ele centralizado na tela inteira (menus)
 void desenhar_texto_centralizado(int linha, const char *texto, int codigo_cor);
 
 // centraliza o texto considerando apenas a largura da quadra no meio da tela
@@ -103,6 +103,9 @@ int ler_tecla_pressionada(void);
 // segura a execucao por alguns milissegundos pra controlar a velocidade do jogo
 void pausar_execucao_ms(int milissegundos);
 
+// devolve o relogio monotono em milissegundos reais pra contar cooldowns e efeitos sem atraso
+unsigned long obter_tempo_atual_ms(void);
+
 // desenha uma raquete de cima pra baixo comecando em linha_topo ate linha_topo + altura_raquete - 1
 void desenhar_raquete_vertical(int linha_topo, int coluna_fixa, int altura_raquete,
                                char simbolo_raquete, int codigo_cor);
@@ -115,7 +118,7 @@ void mover_raquete_com_limites(int *ponteiro_linha_topo, int deslocamento_vertic
 // desenha a bolinha ou o rastro dela garantindo que fique dentro da area jogavel
 void desenhar_elemento_bola(int linha, int coluna, char simbolo_bola, int codigo_cor);
 
-// monta o texto do placar e coloca centralizado na linha 0 (borda superior)
+// monta o texto do placar e coloca centralizado na linha 0 (borda superior da quadra)
 void desenhar_placar_no_topo(int pontos_jogador_1, int pontos_jogador_2,
                              int modo_contra_cpu, int dificuldade_ia,
                              int pontos_para_vitoria);
