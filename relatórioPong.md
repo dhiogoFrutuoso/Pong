@@ -36,6 +36,8 @@ Usamos a IA em cerca de 15% do trabalho, apenas como apoio pra destravar problem
 ## Fator Inovador
 
 Além do Pong básico, colocamos algumas novidades no jogo:
+- **Modo 1 ou 2 Jogadores:** o modelo original só permitia dois jogadores no mesmo teclado. Agora o jogo abre com um menu inicial onde dá pra escolher entre **1 Jogador** (contra a CPU) ou **2 Jogadores** (multiplayer local).
+- **Condição de vitória e tela final:** no modelo original o placar subia sem parar e a partida nunca acabava. Agora vence quem fizer **5 pontos** primeiro, e aparece uma tela de fim de partida com o vencedor e as opções de jogar de novo (`R`), voltar ao menu (`M`) ou sair (`Q`).
 - **Cartas de Habilidade com Cooldown:** fora da quadra, na esquerda (Jogador 1) e na direita (Jogador 2 ou CPU), ficam 3 cartas numeradas: `Raquete+` (aumenta a barra temporariamente), `Congelar` (trava a raquete do adversário por alguns segundos) e `Escudo` (cria uma barreira na linha do gol que rebate a bola uma vez). Todas começam a partida em recarga escalonada pra ninguém soltar tudo logo no início, e a CPU também decide quando usar as cartas dela conforme a dificuldade.
 - **Níveis de Dificuldade da CPU:** ao escolher jogar contra a IA, dá pra selecionar entre **Fácil** (reação mais lenta e uso raro de cartas), **Médio** (equilibrado) e **Difícil** (reação a cada ciclo, reposicionamento no centro e uso tático de cartas).
 - **Power-Ups na quadra:** durante a partida ainda aparecem itens coletáveis no meio da arena: `[+]` aumenta a raquete, `[!]` ativa a bola turbo e `[-]` encolhe a raquete do adversário, com uma barra embaixo mostrando qual efeito está ativo.
